@@ -1,0 +1,93 @@
+[
+  {
+    "id": "seed_1",
+    "name": "TechnoBridge",
+    "elo": 2340,
+    "rank": "Bedwars Master",
+    "bedsBroken": 412,
+    "finalKills": 685,
+    "wins": 290,
+    "losses": 64,
+    "winStreak": 14,
+    "isFriend": true,
+    "updatedAt": 1794574188374
+  },
+  {
+    "id": "seed_2",
+    "name": "NinjaBridger99",
+    "elo": 2015,
+    "rank": "Diamond",
+    "bedsBroken": 298,
+    "finalKills": 470,
+    "wins": 210,
+    "losses": 88,
+    "winStreak": 7,
+    "isFriend": true,
+    "updatedAt": 1794568788374
+  },
+  {
+    "id": "seed_3",
+    "name": "VoidClutch",
+    "elo": 1840,
+    "rank": "Diamond",
+    "bedsBroken": 230,
+    "finalKills": 342,
+    "wins": 165,
+    "losses": 95,
+    "winStreak": 4,
+    "isFriend": false,
+    "updatedAt": 1794557988374
+  },
+  {
+    "id": "seed_4",
+    "name": "FireballJumper",
+    "elo": 1580,
+    "rank": "Gold",
+    "bedsBroken": 154,
+    "finalKills": 229,
+    "wins": 118,
+    "losses": 92,
+    "winStreak": 3,
+    "isFriend": true,
+    "updatedAt": 1794489588374
+  },
+  {
+    "id": "seed_5",
+    "name": "ObsidianWall",
+    "elo": 1320,
+    "rank": "Silver",
+    "bedsBroken": 89,
+    "finalKills": 141,
+    "wins": 72,
+    "losses": 70,
+    "winStreak": 2,
+    "isFriend": false,
+    "updatedAt": 1794316788374
+  },
+  {
+    "id": "player_ae8vbi",
+    "name": "Player1",
+    "elo": 1264,
+    "rank": "Silver",
+    "bedsBroken": 11,
+    "finalKills": 2,
+    "wins": 1,
+    "losses": 4,
+    "winStreak": 0,
+    "isFriend": true,
+    "updatedAt": 1794577236002
+  },
+  {
+    "id": "player_pxg7l5",
+    "name": "BedwarsPro",
+    "elo": 1200,
+    "rank": "Silver",
+    "bedsBroken": 0,
+    "finalKills": 0,
+    "wins": 0,
+    "losses": 0,
+    "winStreak": 0,
+    "isFriend": true,
+    "updatedAt": 1794583348578
+  }
+]

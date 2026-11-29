@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public Bedwars player profile and competitive statistics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Minecraft in-game username (IGN).",
+          "minLength": 2,
+          "maxLength": 18,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "elo": {
+          "type": "number",
+          "description": "Player competitive Bedwars ELO rating."
+        },
+        "bedsBroken": {
+          "type": "number",
+          "description": "Total beds broken."
+        },
+        "finalKills": {
+          "type": "number",
+          "description": "Total final kills."
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total Bedwars wins."
+        },
+        "losses": {
+          "type": "number",
+          "description": "Total Bedwars losses."
+        },
+        "winStreak": {
+          "type": "number",
+          "description": "Current consecutive win streak."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "elo",
+        "bedsBroken",
+        "finalKills",
+        "wins",
+        "losses",
+        "winStreak",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private PII account metadata for a player.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores player username and Bedwars statistics indexed by userId."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateInfo"
+      },
+      "description": "Stores isolated private email address for the account owner."
+    }
+  }
+}

@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-pixel: 'Silkscreen', 'Courier New', monospace;
+    --font-sans: 'Silkscreen', 'Courier New', monospace;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html, body, #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-pixel);
+    background-color: #0b0e14;
+    color: #ffffff;
+    touch-action: none;
+    image-rendering: pixelated;
+  }
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.01em;
+}
+
+.font-mono-num {
+  font-family: var(--font-pixel);
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel-shadow {
+  text-shadow: 2px 2px 0 #1f1f1f;
+}
+
+.mc-text-shadow {
+  text-shadow: 2px 2px 0 #222222;
+}
+
+/* Authentic Minecraft 1.8.9 Container Window (#C6C6C6 Bevel) */
+.mc-gui-window {
+  background-color: #c6c6c6;
+  color: #3f3f3f;
+  border-top: 3px solid #ffffff;
+  border-left: 3px solid #ffffff;
+  border-right: 3px solid #555555;
+  border-bottom: 3px solid #555555;
+  outline: 2px solid #000000;
+  border-radius: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+}
+
+/* Authentic Minecraft 1.8.9 Dark Panel (Options / Pause / Scoreboard) */
+.mc-panel {
+  background-color: rgba(16, 16, 16, 0.88);
+  border-top: 2px solid #6e6e6e;
+  border-left: 2px solid #6e6e6e;
+  border-right: 2px solid #2b2b2b;
+  border-bottom: 2px solid #2b2b2b;
+  outline: 2px solid #000000;
+  border-radius: 0;
+}
+
+/* Authentic Minecraft 1.8.9 Inset Inventory Slot (#8B8B8B) */
+.mc-gui-slot {
+  background-color: #8b8b8b;
+  border-top: 2px solid #373737;
+  border-left: 2px solid #373737;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  border-radius: 0;
+  position: relative;
+}
+
+.mc-gui-slot:hover {
+  background-color: #a8a8a8;
+}
+
+.mc-gui-slot-selected {
+  background-color: #a8b5d8;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #373737;
+  border-bottom: 2px solid #373737;
+  outline: 2px solid #ffff55;
+}
+
+/* Authentic Minecraft 1.8.9 Hotbar & Slots (widgets.png style) */
+.mc-hotbar {
+  background-color: rgba(20, 20, 20, 0.72);
+  border-top: 2px solid #5a5a5a;
+  border-left: 2px solid #5a5a5a;
+  border-right: 2px solid #1a1a1a;
+  border-bottom: 2px solid #1a1a1a;
+  outline: 2px solid #000000;
+  border-radius: 0;
+}
+
+.mc-slot {
+  background-color: rgba(42, 42, 42, 0.68);
+  border-top: 2px solid #1e1e1e;
+  border-left: 2px solid #1e1e1e;
+  border-right: 2px solid #6b6b6b;
+  border-bottom: 2px solid #6b6b6b;
+  border-radius: 0;
+}
+
+.mc-slot-active {
+  background-color: rgba(96, 96, 96, 0.78);
+  border: 3px solid #f2f2f2;
+  outline: 2px solid #000000;
+  box-shadow: inset 0 0 0 1px #707070;
+  border-radius: 0;
+  z-index: 10;
+}
+
+/* Classic Minecraft 1.8.9 Bright Green XP Level Outline */
+.mc-xp-level {
+  color: #80ff20;
+  text-shadow:
+    -1.5px 0 0 #000000,
+    1.5px 0 0 #000000,
+    0 -1.5px 0 #000000,
+    0 1.5px 0 #000000,
+    1.5px 1.5px 0 #000000;
+}
+
+/* Classic Minecraft Pulsing Yellow Title Splash */
+@keyframes mc-splash-pulse {
+  0%, 100% {
+    transform: rotate(-14deg) scale(1);
+  }
+  50% {
+    transform: rotate(-14deg) scale(1.09);
+  }
+}
+
+.mc-splash {
+  animation: mc-splash-pulse 1.15s ease-in-out infinite;
+  color: #ffff00;
+  text-shadow: 2px 2px 0 #3f3f00;
+}
+
+/* Authentic Minecraft 1.8.9 Raised Stone Button */
+.mc-btn {
+  background-color: #727272;
+  background-image:
+    linear-gradient(45deg, rgba(0, 0, 0, 0.09) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.07) 25%, transparent 25%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.14) 100%);
+  background-size: 8px 8px, 8px 8px, 100% 100%;
+  color: #e4e4e4;
+  border-top: 2px solid #b5b5b5;
+  border-left: 2px solid #b5b5b5;
+  border-right: 2px solid #424242;
+  border-bottom: 2px solid #424242;
+  outline: 2px solid #000000;
+  border-radius: 0;
+  text-shadow: 2px 2px 0 #262626;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mc-btn:hover {
+  background-color: #6b76b0;
+  border-top-color: #bdc6ff;
+  border-left-color: #bdc6ff;
+  border-right-color: #3f4773;
+  border-bottom-color: #3f4773;
+  color: #ffff55;
+}
+
+.mc-btn:active,
+.mc-btn-active {
+  background-color: #545d8c;
+  border-top: 2px solid #3b4266;
+  border-left: 2px solid #3b4266;
+  border-right: 2px solid #9da7e6;
+  border-bottom: 2px solid #9da7e6;
+  color: #ffff55;
+}
+
+/* Authentic Minecraft Purple Item Tooltip (#100010 + #5000FF border) */
+.mc-tooltip {
+  background-color: rgba(16, 0, 16, 0.95);
+  border: 2px solid #5000ff;
+  outline: 2px solid #100010;
+  border-radius: 0;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #1f1f1f;
+}
+
+/* Hypixel 1.8.9 Sidebar Scoreboard */
+.mc-scoreboard {
+  background-color: rgba(0, 0, 0, 0.44);
+  border-radius: 0;
+  text-shadow: 1.5px 1.5px 0 #111111;
+}
+
+/* Custom square pixel scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #2b2b2b;
+}
+::-webkit-scrollbar-thumb {
+  background: #8b8b8b;
+  border: 1px solid #111111;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
