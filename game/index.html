@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxelWars</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(14, 18, 30, 0.88);
+      --border: #4b5563;
+      --gold: #facc15;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --cyan: #22d3ee;
+      --green: #4ade80;
+      --font: 'Courier New', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f8fafc; font-family: var(--font);
+    }
+    #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    #game-canvas { display: block; width: 100%; height: 100%; }
+    .hidden { display: none !important; }
+
+    /* Error box */
+    #err {
+      position: fixed; inset: 16px; z-index: 999; display: none;
+      background: rgba(30, 10, 14, 0.96); border: 2px solid var(--red);
+      color: #fecaca; padding: 20px; overflow: auto; font-size: 13px; white-space: pre-wrap;
+    }
+
+    /* Pixel bevel buttons & panels */
+    .vw-panel {
+      background: var(--panel);
+      border: 2px solid #64748b;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .vw-btn {
+      font-family: var(--font); font-weight: 700; cursor: pointer;
+      background: #334155; color: #f8fafc; border: 2px solid #94a3b8;
+      border-right-color: #1e293b; border-bottom-color: #1e293b;
+      padding: 8px 14px; font-size: 13px; letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .vw-btn:hover { background: #475569; color: var(--gold); border-color: var(--gold); }
+    .vw-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .vw-btn-primary { background: #15803d; border-color: #86efac; border-right-color: #14532d; border-bottom-color: #14532d; }
+    .vw-btn-primary:hover { background: #16a34a; color: #fff; }
+
+    /* Title Screen */
+    #title-screen {
+      position: absolute; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: flex-start;
+      padding: 36px 44px; pointer-events: none;
+      background: linear-gradient(90deg, rgba(8,12,24,0.82) 0%, rgba(8,12,24,0.35) 45%, rgba(8,12,24,0.05) 100%);
+    }
+    .title-card {
+      pointer-events: auto; width: 410px; max-width: 92vw; padding: 24px 26px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .brand {
+      margin: 0; font-size: 38px; font-weight: 900; letter-spacing: 0.1em;
+      color: #f8fafc; text-shadow: 0 3px 0 #475569, 0 6px 0 #0f172a;
+      line-height: 1;
+    }
+    .twist-tag {
+      display: inline-block; background: rgba(34, 211, 238, 0.14);
+      border: 1px solid var(--cyan); color: var(--cyan);
+      padding: 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    }
+    .twist-desc { margin: 0; font-size: 12px; line-height: 1.5; color: #cbd5e1; }
+    .name-row { display: flex; gap: 8px; }
+    .name-row input {
+      flex: 1; background: #0f172a; border: 2px solid #475569; color: #fff;
+      padding: 7px 10px; font-family: var(--font); font-size: 13px;
+    }
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: rgba(2, 6, 23, 0.72); border: 1px solid #334155; padding: 8px;
+      text-align: center; font-size: 11px;
+    }
+    .stats-strip strong { display: block; font-size: 15px; color: var(--gold); margin-top: 2px; }
+    .controls-mini { font-size: 11px; color: #94a3b8; line-height: 1.45; border-top: 1px solid #334155; padding-top: 10px; }
+
+    /* Active Gameplay HUD */
+    #hud { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+    .hud-top-left {
+      position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .hud-box {
+      background: rgba(10, 14, 24, 0.74); border: 1px solid rgba(148, 163, 184, 0.45);
+      padding: 6px 10px; font-size: 12px; text-shadow: 1px 1px 0 #000;
+    }
+    .res-row { display: flex; gap: 12px; align-items: center; font-weight: 700; }
+    .res-iron { color: #e2e8f0; }
+    .res-gold { color: var(--gold); }
+    .res-dia { color: var(--cyan); }
+    #grav-badge {
+      font-weight: 700; font-size: 12px; letter-spacing: 0.05em;
+      border-left: 4px solid var(--green);
+    }
+    #grav-badge.inverted {
+      border-left-color: var(--cyan); color: #67e8f9;
+      background: rgba(8, 51, 68, 0.85);
+    }
+
+    .hud-top-center {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      text-align: center;
+    }
+    #goal-banner {
+      background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(250, 204, 21, 0.55);
+      padding: 6px 14px; font-size: 12px; color: var(--gold); font-weight: 700;
+      text-shadow: 1px 1px 0 #000; white-space: nowrap;
+    }
+
+    .hud-top-right {
+      position: absolute; top: 12px; right: 12px; width: 214px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .score-title { text-align: center; color: var(--gold); font-weight: 700; border-bottom: 1px solid #334155; padding-bottom: 4px; margin-bottom: 5px; }
+    .team-row { display: flex; justify-content: space-between; font-size: 12px; margin: 3px 0; }
+    .score-stats { border-top: 1px solid #334155; margin-top: 6px; padding-top: 5px; font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; }
+    .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .hud-actions .vw-btn { flex: 1; padding: 5px 8px; font-size: 11px; }
+
+    /* Crosshair & Mining bar */
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 16px; height: 16px; pointer-events: none;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: rgba(255,255,255,0.92);
+      box-shadow: 0 0 2px #000;
+    }
+    #crosshair::before { left: 0; top: 7px; width: 16px; height: 2px; }
+    #crosshair::after { top: 0; left: 7px; width: 2px; height: 16px; }
+    #mine-wrap {
+      position: absolute; top: calc(50% + 18px); left: 50%; transform: translateX(-50%);
+      width: 72px; height: 7px; background: rgba(0,0,0,0.75); border: 1px solid #94a3b8;
+    }
+    #mine-fill { width: 0%; height: 100%; background: var(--green); }
+
+    /* Center Toast / Alerts */
+    #toast {
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9); border: 2px solid var(--gold);
+      padding: 8px 16px; font-size: 15px; font-weight: 700; color: #fff;
+      text-shadow: 2px 2px 0 #000; text-align: center;
+    }
+    #prompt-hint {
+      position: absolute; bottom: 108px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.86); border: 1px solid var(--gold);
+      padding: 4px 12px; font-size: 12px; color: var(--gold);
+    }
+
+    /* Bottom Hotbar + Vitals */
+    .hud-bottom {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .vitals-row {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; text-shadow: 1px 1px 0 #000; padding: 0 2px;
+    }
+    #hearts { color: #ef4444; letter-spacing: 1px; font-size: 15px; }
+    #armor-readout { color: #cbd5e1; font-size: 11px; font-weight: 700; }
+    #hotbar {
+      display: flex; gap: 4px; background: rgba(15, 23, 42, 0.84);
+      border: 2px solid #475569; padding: 4px; pointer-events: auto;
+    }
+    .slot {
+      width: 60px; height: 52px; background: rgba(30, 41, 59, 0.85);
+      border: 2px solid #334155; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative;
+      cursor: pointer; font-size: 10px; color: #e2e8f0; padding: 2px;
+    }
+    .slot.active { border-color: var(--gold); background: rgba(51, 65, 85, 0.95); }
+    .slot-key { position: absolute; top: 2px; left: 4px; font-size: 9px; color: #94a3b8; }
+    .slot-swatch { width: 18px; height: 18px; border: 1px solid #000; margin-bottom: 2px; }
+    .slot-count { position: absolute; bottom: 2px; right: 4px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+    /* Respawn Curtain */
+    #respawn-overlay {
+      position: absolute; inset: 0; z-index: 25; background: rgba(127, 29, 29, 0.45);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    }
+    #respawn-overlay h2 { margin: 0; font-size: 38px; color: var(--red); text-shadow: 3px 3px 0 #000; }
+
+    /* Shop & End Modals */
+    .modal-backdrop {
+      position: absolute; inset: 0; z-index: 40; background: rgba(8, 16, 36, 0.54);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .shop-card { width: 640px; max-width: 96vw; max-height: 90vh; overflow: auto; padding: 18px; }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #475569; padding-bottom: 10px; margin-bottom: 12px;
+    }
+    .modal-header h2 { margin: 0; font-size: 18px; color: var(--gold); }
+    .shop-section { font-size: 11px; color: var(--cyan); font-weight: 700; margin: 10px 0 6px; letter-spacing: 0.06em; }
+    .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .shop-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid #475569; padding: 8px 10px;
+      cursor: pointer; color: #f8fafc; font-family: var(--font); text-align: left;
+    }
+    .shop-item:hover:not(:disabled) { border-color: var(--gold); background: rgba(30, 41, 59, 0.95); }
+    .shop-item:disabled { opacity: 0.45; cursor: not-allowed; }
+    .shop-item small { display: block; color: #94a3b8; font-size: 10px; margin-top: 2px; }
+    .cost-pill { font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+    .end-card { width: 440px; max-width: 94vw; padding: 24px; text-align: center; display: flex; flex-direction: column; gap: 14px; }
+    .end-card h2 { margin: 0; font-size: 32px; letter-spacing: 0.06em; text-shadow: 2px 2px 0 #000; }
+    .end-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .end-stat { background: rgba(2,6,23,0.75); border: 1px solid #475569; padding: 10px 6px; font-size: 11px; color: #94a3b8; }
+    .end-stat strong { display: block; font-size: 20px; color: #fff; margin-top: 4px; }
+    .lb-box { text-align: left; background: rgba(2,6,23,0.7); border: 1px solid #334155; padding: 8px 10px; font-size: 11px; }
+    .lb-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid rgba(51,65,85,0.5); }
+    .lb-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body data-state="title">
+  <div id="stage">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Title Screen -->
+    <div id="title-screen">
+      <div class="vw-panel title-card">
+        <h1 class="brand">VOXELWARS</h1>
+        <div class="twist-tag">GRAVITY-FLIP SKY BEDWARS</div>
+        <p class="twist-desc">
+          4 floating islands over an infinite void. Gravity pulls <strong>DOWN</strong> on your Red Base,
+          but flips <strong>UP</strong> onto the inverted Blue Citadel overhead when you cross the glowing mid-line.
+          Bridge upward, shatter the Blue Bed, and score final kills!
+        </p>
+        <div class="name-row">
+          <input id="player-name" type="text" maxlength="16" aria-label="Player Name" value="SkyBreaker" />
+          <button id="save-name-btn" type="button" class="vw-btn">Save</button>
+        </div>
+        <div class="stats-strip" id="title-stats">
+          <div>WINS<strong id="stat-wins">0</strong></div>
+          <div>BEDS<strong id="stat-beds">0</strong></div>
+          <div>KILLS<strong id="stat-kills">0</strong></div>
+        </div>
+        <button id="play-btn" type="button" class="vw-btn vw-btn-primary" style="padding:12px;font-size:15px;">
+          Play Match (Red vs Blue)
+        </button>
+        <div class="controls-mini">
+          <strong>WASD</strong> Move · <strong>Space</strong> Jump · <strong>Shift</strong> Safe Bridge<br />
+          <strong>LMB</strong> Mine / Hit · <strong>RMB</strong> Place / Shop · <strong>1-6</strong> Slots · <strong>B</strong> Shop · <strong>R</strong> Restart
+        </div>
+      </div>
+    </div>
+
+    <!-- Gameplay HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left">
+        <div class="hud-box res-row">
+          <span class="res-iron">IRON <span id="res-iron">0</span></span>
+          <span class="res-gold">GOLD <span id="res-gold">0</span></span>
+          <span class="res-dia">DIAMOND <span id="res-dia">0</span></span>
+        </div>
+        <div class="hud-box" id="grav-badge">▼ GRAVITY: DOWN (RED ZONE)</div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="goal-banner">GOAL: Bridge UP past Y=14, smash BLUE BED &amp; eliminate Blue Team!</div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-actions">
+          <button id="open-shop-btn" type="button" class="vw-btn">Shop [B]</button>
+          <button id="restart-hud-btn" type="button" class="vw-btn">Restart [R]</button>
+        </div>
+        <div class="hud-box">
+          <div class="score-title">VOXELWARS</div>
+          <div class="team-row">
+            <span style="color:var(--red);font-weight:700;">RED (YOU)</span>
+            <span id="red-status">BED ✓ · 2 ALIVE</span>
+          </div>
+          <div class="team-row">
+            <span style="color:var(--blue);font-weight:700;">BLUE (UP)</span>
+            <span id="blue-status">BED ✓ · 2 ALIVE</span>
+          </div>
+          <div class="score-stats">
+            <span>KILLS: <strong id="hud-kills">0</strong></span>
+            <span>BEDS: <strong id="hud-beds">0</strong></span>
+            <span>TIME: <strong id="hud-time">00:00</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="crosshair"></div>
+      <div id="mine-wrap" class="hidden"><div id="mine-fill"></div></div>
+      <div id="toast" class="hidden"></div>
+      <div id="prompt-hint" class="hidden"></div>
+
+      <div class="hud-bottom">
+        <div class="vitals-row">
+          <div id="hearts">♥♥♥♥♥♥♥♥♥♥</div>
+          <div id="armor-readout">GEAR: TUNIC</div>
+        </div>
+        <div id="hotbar"></div>
+      </div>
+    </div>
+
+    <!-- Respawn Curtain -->
+    <div id="respawn-overlay" class="hidden">
+      <h2>YOU FELL!</h2>
+      <div id="respawn-text" style="color:var(--gold);font-size:16px;font-weight:700;">Respawning in 5.0s...</div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-label="Item and Upgrade Shop">
+      <div class="vw-panel shop-card">
+        <div class="modal-header">
+          <h2>BASE SHOP &amp; DIAMOND UPGRADES</h2>
+          <button id="close-shop-btn" type="button" class="vw-btn">Close [B]</button>
+        </div>
+        <div class="res-row" style="margin-bottom:8px;font-size:12px;">
+          <span class="res-iron">IRON: <span id="shop-iron">0</span></span>
+          <span class="res-gold">GOLD: <span id="shop-gold">0</span></span>
+          <span class="res-dia">DIAMOND: <span id="shop-dia">0</span></span>
+        </div>
+        <div class="shop-section">BLOCKS &amp; GEAR (IRON / GOLD)</div>
+        <div class="shop-grid" id="shop-items"></div>
+        <div class="shop-section">TEAM UPGRADES (MID ISLAND DIAMONDS)</div>
+        <div class="shop-grid" id="shop-upgrades"></div>
+      </div>
+    </div>
+
+    <!-- Win / Loss Modal -->
+    <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-label="Match Result">
+      <div class="vw-panel end-card">
+        <h2 id="end-title">VICTORY!</h2>
+        <div id="end-subtitle" style="font-size:12px;color:#cbd5e1;"></div>
+        <div class="end-stats">
+          <div class="end-stat">KILLS<strong id="end-kills">0</strong></div>
+          <div class="end-stat">BEDS<strong id="end-beds">0</strong></div>
+          <div class="end-stat">TIME<strong id="end-time">00:00</strong></div>
+        </div>
+        <div class="lb-box">
+          <div style="color:var(--gold);font-weight:700;margin-bottom:4px;">LOCAL LEADERBOARD</div>
+          <div id="end-leaderboard"></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button id="end-title-btn" type="button" class="vw-btn" style="flex:1;">Title</button>
+          <button id="end-restart-btn" type="button" class="vw-btn vw-btn-primary" style="flex:1;">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <pre id="err"></pre>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

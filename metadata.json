@@ -1,6 +1,0 @@
-{
-  "name": "VoxelWars 1.8.9",
-  "description": "High-performance 3D browser Minecraft Bedwars with 1.8.9 PvP physics, instanced voxel rendering, smart AI bots, private Socket.io parties, and global ELO leaderboards.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

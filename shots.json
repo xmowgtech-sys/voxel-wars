@@ -1,0 +1,30 @@
+{
+  "url": "http://localhost:8080",
+  "viewport": { "width": 1280, "height": 720 },
+  "shots": [
+    {
+      "name": "cover",
+      "file": "screenshots/1-cover.jpg",
+      "query": "?shot=cover",
+      "description": "Hero view of all 4 floating islands, glowing gravity mid-line, upright Red Base below and inverted Blue Base above"
+    },
+    {
+      "name": "bridge",
+      "file": "screenshots/2-bridge.jpg",
+      "query": "?shot=bridge",
+      "description": "First-person sky-bridging upward across the gravity flip horizon with wool blocks toward the inverted Blue citadel"
+    },
+    {
+      "name": "bed",
+      "file": "screenshots/3-bed.jpg",
+      "query": "?shot=bed",
+      "description": "Inverted gravity on Blue Base ceiling-deck smashing the Blue Bed in combat against Blue defenders"
+    },
+    {
+      "name": "win",
+      "file": "screenshots/4-win.jpg",
+      "query": "?shot=win",
+      "description": "Victory screen after destroying Blue Bed and eliminating all Blue bots with local leaderboard stats"
+    }
+  ]
+}
