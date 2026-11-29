@@ -1,4 +1,4 @@
-// VoxelWars main entry point — offline Gravity-Flip Sky Bedwars
+// VoxelWars main entry point — sunlit Sky Bedwars with Gravity-Flip twist, floating damage numbers & bed-break screen shake
 import * as THREE from 'three';
 import { VoxelWorld, MID_Y } from './world.js';
 import { Player } from './player.js';
@@ -8,7 +8,6 @@ import { HudController } from './hud.js';
 import { sfx } from './audio.js';
 import { applyShot } from './shots.js';
 
-// Visible error surface (never fail silently)
 const errBox = document.getElementById('err');
 function showError(err) {
   if (!errBox) return;
@@ -25,42 +24,70 @@ renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1e3c72);
-scene.fog = new THREE.FogExp2(0x1e3c72, 0.0068);
+scene.background = new THREE.Color(0x52a6f5);
+scene.fog = new THREE.FogExp2(0x7cc3fa, 0.0042);
 
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 220);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 260);
 scene.add(camera);
 
-// Lighting (bright twilight sky + warm sun + cool cyan underglow for inverted Blue island)
-const hemi = new THREE.HemisphereLight(0xdbeafe, 0x4c3a6e, 1.35);
+// Bright sunlit Sky Bedwars lighting + cool sky underlight for inverted Blue island
+const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x475569, 1.32);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff7dd, 1.45);
-sun.position.set(28, 42, 26);
+const sun = new THREE.DirectionalLight(0xfffbeb, 1.42);
+sun.position.set(34, 52, 28);
 scene.add(sun);
-const underLight = new THREE.DirectionalLight(0x38bdf8, 0.92);
-underLight.position.set(-22, -26, -24);
+const underLight = new THREE.DirectionalLight(0x7dd3fc, 0.96);
+underLight.position.set(-24, -30, -22);
 scene.add(underLight);
 
-// Distant decorative voxel clouds & sun disc
-function buildSkyDecor() {
-  const skyGroup = new THREE.Group();
-  const cloudMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
-  for (let i = 0; i < 14; i++) {
-    const angle = (i / 14) * Math.PI * 2;
-    const dist = 58 + (i % 3) * 14;
-    const c = new THREE.Mesh(new THREE.BoxGeometry(10 + (i % 4) * 3, 2.2, 6 + (i % 3) * 2), cloudMat);
-    c.position.set(Math.cos(angle) * dist, -6 + (i % 5) * 10, Math.sin(angle) * dist);
-    skyGroup.add(c);
-  }
-  const sunDisc = new THREE.Mesh(
-    new THREE.BoxGeometry(9, 9, 9),
-    new THREE.MeshBasicMaterial({ color: 0xfef08a }),
+// Procedural Sky Dome (bright azure zenith -> sunlit horizon -> twilight void below) + Voxel Clouds
+function buildSkyAtmosphere() {
+  const skyCanvas = document.createElement('canvas');
+  skyCanvas.width = 4;
+  skyCanvas.height = 256;
+  const ctx = skyCanvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, '#1e6fe2');
+  grad.addColorStop(0.32, '#4ba7ff');
+  grad.addColorStop(0.50, '#bfe6ff');
+  grad.addColorStop(0.62, '#62a4e8');
+  grad.addColorStop(0.80, '#233b6e');
+  grad.addColorStop(1.0, '#0f172a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 4, 256);
+  const skyTex = new THREE.CanvasTexture(skyCanvas);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(180, 24, 16),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }),
   );
-  sunDisc.position.set(62, 58, -52);
-  skyGroup.add(sunDisc);
-  scene.add(skyGroup);
+  scene.add(dome);
+
+  const cloudGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.84, fog: false });
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2 + 0.2;
+    const dist = 68 + (i % 3) * 18;
+    const y = i % 2 === 0 ? 38 + (i % 4) * 5 : -14 - (i % 3) * 4;
+    const cluster = new THREE.Group();
+    const main = new THREE.Mesh(new THREE.BoxGeometry(14 + (i % 3) * 4, 2.4, 7 + (i % 2) * 3), cloudMat);
+    const puff = new THREE.Mesh(new THREE.BoxGeometry(8, 2.2, 5), cloudMat);
+    puff.position.set(2.5, 1.4, 1.2);
+    cluster.add(main, puff);
+    cluster.position.set(Math.cos(ang) * dist, y, Math.sin(ang) * dist);
+    cloudGroup.add(cluster);
+  }
+  const sunCore = new THREE.Mesh(new THREE.BoxGeometry(11, 11, 11), new THREE.MeshBasicMaterial({ color: 0xfef9c3, fog: false }));
+  sunCore.position.set(78, 68, -64);
+  const sunHalo = new THREE.Mesh(
+    new THREE.BoxGeometry(16, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.28, fog: false }),
+  );
+  sunHalo.position.copy(sunCore.position);
+  cloudGroup.add(sunCore, sunHalo);
+  scene.add(cloudGroup);
 }
-buildSkyDecor();
+buildSkyAtmosphere();
 
 const world = new VoxelWorld(scene);
 world.generate();
@@ -72,12 +99,12 @@ bots.reset();
 // Wireframe target block highlight
 const highlightMesh = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02, 1.02, 1.02)),
-  new THREE.LineBasicMaterial({ color: 0xfacc15 }),
+  new THREE.LineBasicMaterial({ color: 0x0f172a }),
 );
 highlightMesh.visible = false;
 scene.add(highlightMesh);
 
-// Particle burst pool + Fireballs
+// Particle bursts, Fireballs & Floating 3D Pixel Damage Numbers
 const particles = [];
 const particleGroup = new THREE.Group();
 scene.add(particleGroup);
@@ -89,13 +116,39 @@ function burst(x, y, z, colorHex, count = 14) {
     const mesh = new THREE.Mesh(pGeo, mat);
     mesh.position.set(x, y, z);
     const vel = new THREE.Vector3(
-      (Math.random() - 0.5) * 7,
-      (Math.random() - 0.5) * 7,
-      (Math.random() - 0.5) * 7,
+      (Math.random() - 0.5) * 7.5,
+      (Math.random() - 0.5) * 7.5,
+      (Math.random() - 0.5) * 7.5,
     );
     particleGroup.add(mesh);
     particles.push({ mesh, vel, life: 0.65 + Math.random() * 0.35 });
   }
+}
+
+const dmgNumbers = [];
+const dmgGroup = new THREE.Group();
+scene.add(dmgGroup);
+
+function spawnDamageNumber(x, y, z, amount, crit = false) {
+  const c = document.createElement('canvas');
+  c.width = 160;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.font = crit ? 'bold 34px monospace' : 'bold 30px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const text = crit ? `-${amount.toFixed(1)}!` : `-${amount.toFixed(1)}`;
+  ctx.fillStyle = '#000';
+  ctx.fillText(text, 83, 35);
+  ctx.fillStyle = crit ? '#facc15' : '#f87171';
+  ctx.fillText(text, 80, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sprite.position.set(x + (Math.random() - 0.5) * 0.4, y, z + (Math.random() - 0.5) * 0.4);
+  sprite.scale.set(crit ? 1.8 : 1.45, crit ? 0.72 : 0.58, 1);
+  dmgGroup.add(sprite);
+  dmgNumbers.push({ sprite, life: 0.95 });
 }
 
 const fireballs = [];
@@ -109,9 +162,10 @@ function spawnFireball(origin, dir, team) {
   fireballs.push({ mesh, vel: dir.clone().multiplyScalar(19), team, life: 3.0 });
 }
 
-let mode = 'title'; // 'title' | 'playing' | 'victory' | 'defeat'
+let mode = 'title';
 let elapsedSec = 0;
 let shotFrozen = false;
+let shakeTime = 0;
 
 const hud = new HudController({
   onStart: () => startMatch(),
@@ -123,9 +177,7 @@ const hud = new HudController({
     player.handGroup.visible = false;
   },
   onToggleShop: () => toggleShop(),
-  onCloseShop: () => {
-    hud.setShopOpen(false, player, world);
-  },
+  onCloseShop: () => hud.setShopOpen(false, player, world),
   onSelectSlot: (idx) => {
     player.selectedSlot = idx;
   },
@@ -134,21 +186,11 @@ const hud = new HudController({
 const input = new Input(canvas, {
   isOverlayOpen: () => mode !== 'playing' || hud.isShopOpen(),
   onUserGesture: () => sfx.unlock(),
-  onSlot: (idx) => {
-    if (mode === 'playing') player.selectedSlot = idx;
-  },
-  onSlotDelta: (d) => {
-    if (mode === 'playing') player.selectedSlot = (player.selectedSlot + d + 6) % 6;
-  },
-  onToggleShop: () => {
-    if (mode === 'playing') toggleShop();
-  },
-  onRestart: () => {
-    if (mode !== 'title') startMatch();
-  },
-  onEscape: () => {
-    if (hud.isShopOpen()) hud.setShopOpen(false, player, world);
-  },
+  onSlot: (idx) => { if (mode === 'playing') player.selectedSlot = idx; },
+  onSlotDelta: (d) => { if (mode === 'playing') player.selectedSlot = (player.selectedSlot + d + 6) % 6; },
+  onToggleShop: () => { if (mode === 'playing') toggleShop(); },
+  onRestart: () => { if (mode !== 'title') startMatch(); },
+  onEscape: () => { if (hud.isShopOpen()) hud.setShopOpen(false, player, world); },
 });
 
 function toggleShop() {
@@ -166,11 +208,15 @@ function startMatch() {
   sfx.unlock();
   shotFrozen = false;
   elapsedSec = 0;
+  shakeTime = 0;
   world.generate();
   player.resetMatch();
   bots.reset();
+  hud.clearKillFeed();
   particleGroup.clear();
   particles.length = 0;
+  dmgGroup.clear();
+  dmgNumbers.length = 0;
   for (const fb of fireballs) scene.remove(fb.mesh);
   fireballs.length = 0;
 
@@ -182,8 +228,10 @@ function startMatch() {
 }
 
 const callbacks = {
-  onToast: (msg, color) => hud.showToast(msg, color),
+  onToast: (msg, color, dur) => hud.showToast(msg, color, dur),
   onBurst: burst,
+  onDamageNumber: spawnDamageNumber,
+  onKillFeed: (text, tone) => hud.pushKillFeed(text, tone),
   onGravityFlip: (dir) => {
     hud.showToast(
       dir === 1 ? '▲ GRAVITY INVERTED! YOU ARE IN BLUE SKY ZONE!' : '▼ GRAVITY NORMALIZED (RED ZONE)',
@@ -194,10 +242,13 @@ const callbacks = {
   onOpenShop: () => toggleShop(),
   onFireball: spawnFireball,
   onBedBroken: (team) => {
+    shakeTime = 0.55;
     if (team === 'blue') {
-      hud.showToast('BLUE BED DESTROYED! Eliminate remaining Blue defenders to WIN!', '#4ade80', 4.0);
+      hud.pushKillFeed('BLUE BED DESTROYED by You!', 'gold');
+      hud.showToast('BED DESTRUCTION! Blue Team can no longer respawn!', '#4ade80', 4.0);
       checkMatchEnd();
     } else {
+      hud.pushKillFeed('RED BED DESTROYED!', 'red');
       hud.showToast('RED BED DESTROYED! No more respawns!', '#f87171', 4.0);
     }
   },
@@ -241,6 +292,17 @@ function updateEffects(dt) {
     }
   }
 
+  for (let i = dmgNumbers.length - 1; i >= 0; i--) {
+    const d = dmgNumbers[i];
+    d.life -= dt;
+    d.sprite.position.y += dt * 1.1;
+    d.sprite.material.opacity = Math.max(0, d.life);
+    if (d.life <= 0) {
+      dmgGroup.remove(d.sprite);
+      dmgNumbers.splice(i, 1);
+    }
+  }
+
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const fb = fireballs[i];
     fb.life -= dt;
@@ -251,6 +313,7 @@ function updateEffects(dt) {
     const hitBlock = world.getBlock(bx, by, bz);
     if (hitBlock || fb.life <= 0) {
       if (hitBlock) {
+        shakeTime = Math.max(shakeTime, 0.25);
         burst(fb.mesh.position.x, fb.mesh.position.y, fb.mesh.position.z, 0xf97316, 18);
         sfx.fireball();
         for (let dx = -1; dx <= 1; dx++) {
@@ -266,7 +329,7 @@ function updateEffects(dt) {
         for (const b of bots.bots) {
           if (b.alive && b.team !== fb.team && b.pos.distanceTo(fb.mesh.position) < 3.6) {
             const knock = b.pos.clone().sub(fb.mesh.position).normalize().multiplyScalar(8);
-            bots.damageBot(b, 8, knock, 'player', callbacks);
+            bots.damageBot(b, 8, knock, 'player', callbacks, true);
           }
         }
       }
@@ -282,11 +345,10 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 });
 
-// Check URL params (?shot=cover|bridge|bed|win or ?autostart=1)
 const params = new URLSearchParams(window.location.search);
 const shotParam = params.get('shot');
 if (shotParam) {
-  shotFrozen = applyShot(shotParam, { world, player, bots, hud, camera, setMode, burst });
+  shotFrozen = applyShot(shotParam, { world, player, bots, hud, camera, setMode, burst, spawnDamageNumber });
 } else if (params.get('autostart') === '1') {
   startMatch();
 } else {
@@ -294,7 +356,6 @@ if (shotParam) {
   setMode('title');
 }
 
-// Expose state hook for deterministic verification
 window.__voxelwars = {
   getState: () => ({
     mode,
@@ -302,6 +363,7 @@ window.__voxelwars = {
     pos: { x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2) },
     bag: { ...player.bag },
     hp: player.hp,
+    armorDurability: player.armorDurability,
     kills: player.kills,
     bedsBroken: player.bedsBroken,
     blueBedAlive: world.teams.blue.bedAlive,
@@ -312,11 +374,10 @@ window.__voxelwars = {
   startMatch,
   toggleShop,
   applyShot: (name) => {
-    shotFrozen = applyShot(name, { world, player, bots, hud, camera, setMode, burst });
+    shotFrozen = applyShot(name, { world, player, bots, hud, camera, setMode, burst, spawnDamageNumber });
   },
 };
 
-// Fixed-clamped animation loop
 let lastTs = performance.now();
 function loop(ts) {
   requestAnimationFrame(loop);
@@ -341,13 +402,16 @@ function loop(ts) {
       updateEffects(dt);
       hud.update(dt, player, world, bots, elapsedSec);
 
+      if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - dt);
+        const s = shakeTime * 0.35;
+        camera.position.x += (Math.random() - 0.5) * s;
+        camera.position.y += (Math.random() - 0.5) * s;
+      }
+
       if (player.alive && player.targetHit && !hud.isShopOpen()) {
         highlightMesh.visible = true;
-        highlightMesh.position.set(
-          player.targetHit.x + 0.5,
-          player.targetHit.y + 0.5,
-          player.targetHit.z + 0.5,
-        );
+        highlightMesh.position.set(player.targetHit.x + 0.5, player.targetHit.y + 0.5, player.targetHit.z + 0.5);
       } else {
         highlightMesh.visible = false;
       }

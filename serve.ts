@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const gameDir = path.join(rootDir, 'game');
-const port = 8080;
+const port = Number(process.env.PORT) || 8080;
+const host = process.env.HOST || '0.0.0.0';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -50,6 +51,6 @@ const server = createServer((req, res) => {
   createReadStream(target).pipe(res);
 });
 
-server.listen(port, '127.0.0.1', () => {
+server.listen(port, host, () => {
   console.log(`VoxelWars static server running at http://localhost:${port}`);
 });

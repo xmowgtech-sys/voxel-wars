@@ -1,4 +1,4 @@
-// HUD, Shop modal, End screen & localStorage profile/leaderboard controller
+// HUD, Kill Feed, Armor Durability, Void FX, Shop modal, End screen & localStorage leaderboard controller
 import { SHOP_CATALOG, UPGRADE_CATALOG } from './player.js';
 
 const PROFILE_KEY = 'voxelwars_profile_v2';
@@ -34,10 +34,13 @@ export class HudController {
       { name: 'NovaPilot', result: 'WIN', kills: 5, beds: 1, time: 118 },
       { name: 'ApexVoxel', result: 'WIN', kills: 4, beds: 1, time: 142 },
     ]);
+    this.killFeed = [];
 
     this.el = {
       title: document.getElementById('title-screen'),
       hud: document.getElementById('hud'),
+      voidFx: document.getElementById('void-fx'),
+      hurtFx: document.getElementById('hurt-fx'),
       respawn: document.getElementById('respawn-overlay'),
       respawnText: document.getElementById('respawn-text'),
       shop: document.getElementById('shop-modal'),
@@ -58,12 +61,15 @@ export class HudController {
       hudKills: document.getElementById('hud-kills'),
       hudBeds: document.getElementById('hud-beds'),
       hudTime: document.getElementById('hud-time'),
+      killFeed: document.getElementById('kill-feed'),
       mineWrap: document.getElementById('mine-wrap'),
       mineFill: document.getElementById('mine-fill'),
       toast: document.getElementById('toast'),
       promptHint: document.getElementById('prompt-hint'),
       hearts: document.getElementById('hearts'),
       armorReadout: document.getElementById('armor-readout'),
+      armorBarWrap: document.getElementById('armor-bar-wrap'),
+      armorBarFill: document.getElementById('armor-bar-fill'),
       hotbar: document.getElementById('hotbar'),
       shopIron: document.getElementById('shop-iron'),
       shopGold: document.getElementById('shop-gold'),
@@ -112,7 +118,11 @@ export class HudController {
     this.el.title.classList.toggle('hidden', mode !== 'title');
     this.el.hud.classList.toggle('hidden', mode !== 'playing');
     this.el.end.classList.toggle('hidden', mode !== 'victory' && mode !== 'defeat');
-    if (mode !== 'playing') this.el.shop.classList.add('hidden');
+    if (mode !== 'playing') {
+      this.el.shop.classList.add('hidden');
+      this.el.voidFx.style.opacity = '0';
+      this.el.hurtFx.style.opacity = '0';
+    }
   }
 
   setShopOpen(open, player, world) {
@@ -122,6 +132,27 @@ export class HudController {
 
   isShopOpen() {
     return !this.el.shop.classList.contains('hidden');
+  }
+
+  clearKillFeed() {
+    this.killFeed = [];
+    this.el.killFeed.innerHTML = '';
+  }
+
+  pushKillFeed(text, tone = 'gold', ttl = 6.5) {
+    this.killFeed.unshift({ text, tone, ttl });
+    this.killFeed = this.killFeed.slice(0, 4);
+    this.renderKillFeed();
+  }
+
+  renderKillFeed() {
+    const html = this.killFeed
+      .map((k) => `<div class="kf-item kf-${k.tone}">${k.text}</div>`)
+      .join('');
+    if (this.lastKfHtml !== html) {
+      this.lastKfHtml = html;
+      this.el.killFeed.innerHTML = html;
+    }
   }
 
   showToast(text, borderColor = '#facc15', dur = 2.6) {
@@ -166,7 +197,7 @@ export class HudController {
       const owned =
         (item.kind === 'sword' && player.swordTier >= item.tier) ||
         (item.kind === 'pickaxe' && player.hasPickaxe) ||
-        (item.kind === 'armor' && player.armorTier >= 1);
+        (item.kind === 'armor' && player.armorTier >= 1 && player.armorDurability >= 90);
       const afford = (player.bag[item.currency] || 0) >= item.cost;
       const disabled = owned || !afford ? ' disabled' : '';
       return `<button type="button" class="shop-item" data-buy="${item.id}"${disabled}>
@@ -251,6 +282,18 @@ export class HudController {
       if (this.toastTimer <= 0) this.el.toast.classList.add('hidden');
     }
 
+    if (this.killFeed.length > 0 && dt > 0) {
+      for (let i = this.killFeed.length - 1; i >= 0; i--) {
+        this.killFeed[i].ttl -= dt;
+        if (this.killFeed[i].ttl <= 0) this.killFeed.splice(i, 1);
+      }
+      this.renderKillFeed();
+    }
+
+    // Void purple desaturation + Hurt flash
+    this.el.voidFx.style.opacity = String(player.voidFactor.toFixed(2));
+    this.el.hurtFx.style.opacity = String(Math.min(1, player.hurtFlash * 3.2).toFixed(2));
+
     this.el.resIron.textContent = String(player.bag.iron);
     this.el.resGold.textContent = String(player.bag.gold);
     this.el.resDia.textContent = String(player.bag.diamond);
@@ -261,7 +304,6 @@ export class HudController {
       : '▼ GRAVITY: DOWN (RED ZONE)';
     this.el.gravBadge.classList.toggle('inverted', inverted);
 
-    // Dynamic Goal prompt
     if (world.teams.blue.bedAlive) {
       this.el.goalBanner.textContent = inverted
         ? 'GRAVITY INVERTED! Smash the BLUE BED on this inverted base!'
@@ -273,19 +315,30 @@ export class HudController {
 
     const redPlayers = (player.alive || world.teams.red.bedAlive ? 1 : 0) + bots.aliveCount('red');
     const bluePlayers = bots.aliveCount('blue');
-    this.el.redStatus.textContent = `${world.teams.red.bedAlive ? 'BED ✓' : 'NO BED'} · ${redPlayers} ALIVE`;
-    this.el.blueStatus.textContent = `${world.teams.blue.bedAlive ? 'BED ✓' : 'NO BED'} · ${bluePlayers} ALIVE`;
+    this.el.redStatus.innerHTML = world.teams.red.bedAlive
+      ? `<span class="bed-ok">✓</span> ${redPlayers}`
+      : `<span class="bed-gone">✗</span> ${redPlayers}`;
+    this.el.blueStatus.innerHTML = world.teams.blue.bedAlive
+      ? `<span class="bed-ok">✓</span> ${bluePlayers}`
+      : `<span class="bed-gone">✗</span> ${bluePlayers}`;
     this.el.hudKills.textContent = String(player.kills);
     this.el.hudBeds.textContent = String(player.bedsBroken);
     this.el.hudTime.textContent = formatTime(elapsedSec);
 
-    // Hearts & Armor
     const full = Math.max(0, Math.ceil(player.hp / 2));
     this.el.hearts.textContent = '♥'.repeat(full) + '♡'.repeat(Math.max(0, 10 - full));
-    const ward = world.teams.red.upgrades.armor > 0 ? ' + WARD' : '';
-    this.el.armorReadout.textContent = `GEAR: ${player.armorTier >= 1 ? 'IRON MAIL' : 'TUNIC'}${ward}`;
 
-    // Mining bar
+    const ward = world.teams.red.upgrades.armor > 0 ? ' + WARD' : '';
+    if (player.armorTier >= 1 && player.armorDurability > 0) {
+      this.el.armorReadout.textContent = `IRON MAIL (${player.armorDurability}%)${ward}`;
+      this.el.armorBarWrap.classList.remove('hidden');
+      this.el.armorBarFill.style.width = `${player.armorDurability}%`;
+      this.el.armorBarFill.style.background = player.armorDurability > 40 ? '#38bdf8' : '#f87171';
+    } else {
+      this.el.armorReadout.textContent = `TUNIC${ward}`;
+      this.el.armorBarWrap.classList.add('hidden');
+    }
+
     if (player.mining) {
       this.el.mineWrap.classList.remove('hidden');
       const pct = Math.min(100, Math.round((player.mining.progress / player.mining.total) * 100));
@@ -294,16 +347,14 @@ export class HudController {
       this.el.mineWrap.classList.add('hidden');
     }
 
-    // Shop proximity hint
-    const nearShop = player.alive && player.pos.distanceTo(world.teams.red.shopPos) < 4.5 && !this.isShopOpen();
+    const nearShop = player.alive && player.pos.distanceTo(world.teams.red.shopPos) < 4.8 && !this.isShopOpen();
     if (nearShop) {
-      this.el.promptHint.textContent = 'Press [B] or Right-Click Gold Shop Pedestal to buy Wool, Swords & Upgrades';
+      this.el.promptHint.textContent = 'Press [B] or Right-Click Shopkeeper to buy Wool, Swords & Upgrades';
       this.el.promptHint.classList.remove('hidden');
     } else {
       this.el.promptHint.classList.add('hidden');
     }
 
-    // Respawn curtain
     const showRespawn = !player.alive && world.teams.red.bedAlive;
     this.el.respawn.classList.toggle('hidden', !showRespawn);
     if (showRespawn) {

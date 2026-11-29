@@ -5,8 +5,8 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev": "node serve.ts",
-    "start": "node serve.ts",
+    "dev": "PORT=3000 node serve.ts",
+    "start": "PORT=3000 node serve.ts",
     "package": "MAKEFUN_OUTPUT_DIR=out node main.ts",
     "build": "node --check game/src/main.js game/src/world.js game/src/player.js game/src/bots.js game/src/hud.js game/src/input.js game/src/audio.js game/src/shots.js",
     "lint": "node --check game/src/main.js game/src/world.js game/src/player.js game/src/bots.js game/src/hud.js game/src/input.js game/src/audio.js game/src/shots.js"
